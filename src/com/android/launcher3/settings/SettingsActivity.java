@@ -395,6 +395,9 @@ public class SettingsActivity extends FragmentActivity
                             Settings.Secure.putInt(getContext().getContentResolver(),
                                     SECURE_EDGE_SIDEBAR, (boolean) newValue ? 1 : 0));
                     return true;
+                case "pref_recents_style":
+                    // The styles only apply to the phone carousel, not to the tablet grid
+                    return !info.isLargeScreen(info.realBounds);
                 case SHOW_HOTSEAT_QSB_KEY:
                     return launcherApps != null &&
                             launcherApps.isPackageEnabled(SEARCH_PACKAGE, myUserHandle());

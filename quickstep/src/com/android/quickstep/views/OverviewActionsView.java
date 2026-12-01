@@ -129,6 +129,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
 
     public @interface SplitButtonHiddenFlags { }
     public static final int FLAG_SMALL_SCREEN_HIDE_SPLIT = 1 << 0;
+    public static final int FLAG_LARGE_SCREEN_ACTIONS_IN_MENU = 1 << 1;
 
     /**
      * Holds an AnimatedFloat for each alpha property, used to set or animate alpha values in
@@ -344,10 +345,19 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
      */
     private void updateForIsTablet() {
         assert mDp != null;
-        // Update flags to see if split button should be hidden.
+        boolean largeScreen = mDp.getDeviceProperties().isLargeScreen();
+        // Update flags to see if split button should be hidden. On large screens screenshot and
+        // split live in the task menu, so the bar only keeps "Clear all" (and the RAM line).
         updateSplitButtonHiddenFlags(FLAG_SMALL_SCREEN_HIDE_SPLIT,
-                !mDp.getDeviceProperties().isLargeScreen() ||
+                !largeScreen ||
                 getContext().getSystemService(ActivityManager.class).isLowRamDevice());
+        updateSplitButtonHiddenFlags(FLAG_LARGE_SCREEN_ACTIONS_IN_MENU, largeScreen);
+        findViewById(R.id.action_screenshot).setVisibility(largeScreen ? GONE : VISIBLE);
+        View clearAllButton = findViewById(R.id.action_clear_all);
+        MarginLayoutParams clearAllParams = (MarginLayoutParams) clearAllButton.getLayoutParams();
+        clearAllParams.setMarginStart(largeScreen ? 0 : getResources().getDimensionPixelSize(
+                R.dimen.overview_actions_button_spacing));
+        clearAllButton.setLayoutParams(clearAllParams);
         updateActionButtonsVisibility();
     }
 
