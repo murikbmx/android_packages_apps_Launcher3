@@ -139,9 +139,8 @@
 
     <SwitchPreferenceCompat
         android:key="pref_enable_two_line_toggle"
-        android:title="@string/drawer_two_line_labels"
-        android:summary="@string/drawer_two_line_labels_summary"
-        android:dependency="pref_drawer_show_labels"
+        android:title="@string/two_line_labels"
+        android:summary="@string/two_line_labels_summary"
         android:defaultValue="false"
         android:persistent="true" />
 
