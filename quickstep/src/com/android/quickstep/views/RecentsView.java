@@ -5894,6 +5894,9 @@ public abstract class RecentsView<
             mStackFrontTaskId = INVALID_TASK_ID;
             return taskGroups;
         }
+        // During the gesture keep the system order, otherwise the next quick switch would always
+        // go back to the previous app. animateRecentsStyleIn moves the card when overview settles.
+        if (!mRecentsStyleSettled) return taskGroups;
         for (int i = 0; i < last; i++) {
             GroupTask group = taskGroups.get(i);
             if (group.taskViewType != TaskViewType.DESKTOP
