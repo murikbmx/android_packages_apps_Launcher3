@@ -1574,7 +1574,10 @@ public abstract class RecentsView<
     protected void onPageBeginTransition() {
         super.onPageBeginTransition();
         if (!mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen()) {
-            mActionsView.updateDisabledFlags(OverviewActionsView.DISABLED_SCROLLING, true);
+            // The buttons would blink when the stack settles right after they faded in
+            if (!mStackEntrySnap) {
+                mActionsView.updateDisabledFlags(OverviewActionsView.DISABLED_SCROLLING, true);
+            }
         }
         if (toRecentsState(getStateManager().getState()) == RecentsState.DEFAULT) {
             InteractionJankMonitorWrapper.begin(/* view= */ this, Cuj.CUJ_RECENTS_SCROLLING);
@@ -5939,6 +5942,8 @@ public abstract class RecentsView<
     private float mRecentsStyleProgress = 0f;
     private ValueAnimator mRecentsStyleAnimator;
     private boolean mRecentsStyleSettled;
+    // Set while the stack starts to scroll by itself, not by the user
+    private boolean mStackEntrySnap;
 
     /** Called once overview has settled: finishes the live tile and fully applies the style. */
     public void animateRecentsStyleIn() {
@@ -5984,7 +5989,9 @@ public abstract class RecentsView<
             if (frontIndex >= 0 && getCurrentPage() == frontIndex
                     && frontIndex + 1 < getChildCount()
                     && getChildAt(frontIndex + 1) instanceof TaskView) {
+                mStackEntrySnap = true;
                 snapToPage(frontIndex + 1);
+                mStackEntrySnap = false;
             }
             if (mRecentsStyleAnimator != null) mRecentsStyleAnimator.cancel();
             if (mRecentsStyleProgress >= 1f) {
