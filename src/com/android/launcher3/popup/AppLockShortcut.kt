@@ -17,6 +17,7 @@
 package com.android.launcher3.popup
 
 import android.app.PendingIntent
+import android.os.Process
 import android.util.Log
 import android.view.View
 import com.android.launcher3.R
@@ -59,10 +60,21 @@ sealed class AppLockShortcut<T : ActivityContext>(
             CompletableFuture.supplyAsync(
                 {
                     try {
-                        mTarget
-                            .asContext()
-                            .packageManager
-                            .getEnableAppLockIntentForPackage(packageName, newAppLockEnabled)
+                        val packageManager = mTarget.asContext().packageManager
+                        val user = mItemInfo.user
+                        if (user == Process.myUserHandle()) {
+                            packageManager.getEnableAppLockIntentForPackage(
+                                packageName,
+                                newAppLockEnabled,
+                            )
+                        } else {
+                            // Private space app
+                            packageManager.getEnableAppLockIntentForPackageAsUser(
+                                packageName,
+                                newAppLockEnabled,
+                                user.identifier,
+                            )
+                        }
                     } catch (e: SecurityException) {
                         Log.e(TAG, "Failed to get App Lock intent for $packageName", e)
                         null

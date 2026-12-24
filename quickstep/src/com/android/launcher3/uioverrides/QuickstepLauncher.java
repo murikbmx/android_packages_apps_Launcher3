@@ -270,6 +270,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     private PredictedContainerInfo mAllAppsPredictions;
     private HotseatPredictionController mHotseatPredictionController;
     private LauncherDepthController mDepthController;
+    private boolean mAllAppsShown;
     private QuickstepTransitionManager mAppTransitionManager;
 
     private OverviewActionsView<?> mActionsView;
@@ -492,6 +493,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     protected void onActivityFlagsChanged(int changeBits) {
         if ((changeBits & ACTIVITY_STATE_STARTED) != 0) {
             mDepthController.setActivityStarted(isStarted());
+            notifyAllAppsShown(getStateManager().getState());
         }
 
         super.onActivityFlagsChanged(changeBits);
@@ -681,9 +683,25 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         removeBackAnimationCallback(mSplitSelectStateController.getSplitBackHandler());
     }
 
+    /** Tells SystemUI when the all apps list is opened or closed. */
+    private void notifyAllAppsShown(LauncherState state) {
+        boolean shown = isStarted() && ALL_APPS.equals(state);
+        if (mAllAppsShown != shown) {
+            mAllAppsShown = shown;
+            SystemUiProxy.INSTANCE.get(this).onAllAppsShown(shown);
+        }
+    }
+
+    @Override
+    public void onStateSetStart(LauncherState state) {
+        super.onStateSetStart(state);
+        notifyAllAppsShown(state);
+    }
+
     @Override
     public void onStateSetEnd(LauncherState state) {
         super.onStateSetEnd(state);
+        notifyAllAppsShown(state);
         handlePendingActivityRequest();
 
         switch (state.ordinal) {

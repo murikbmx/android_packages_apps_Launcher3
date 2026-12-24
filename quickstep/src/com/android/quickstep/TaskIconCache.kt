@@ -21,9 +21,12 @@ import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.os.Process
 import android.os.UserHandle
+import android.provider.Settings
 import androidx.annotation.AnyThread
 import androidx.annotation.WorkerThread
 import androidx.core.graphics.drawable.toDrawable
+import com.android.launcher3.LauncherPrefChangeListener
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.concurrent.annotations.Ui
@@ -91,17 +94,53 @@ constructor(
 
         // Add a theme change listener when the device is unlocked. See b/393248495 for details.
         themeManagerWrapper.whenAvailable(uiExecutor) { themeManager ->
-            val themeChangeListener = ThemeManager.ThemeChangeListener { clearCache() }
+            val themeChangeListener =
+                ThemeManager.ThemeChangeListener {
+                    clearCache()
+                    publishThemedIconState(themeManager)
+                }
             themeManager.addChangeListener(themeChangeListener)
+            // Runs now and after each shape change
+            val shapeListener =
+                themeManager.iconShapeData.forEach(uiExecutor) {
+                    publishThemedIconState(themeManager)
+                }
+            val drawerListener = LauncherPrefChangeListener { publishThemedIconState(themeManager) }
+            val prefs = LauncherPrefs.get(context)
+            prefs.addListener(drawerListener, LauncherPrefs.ALLAPPS_THEMED_ICONS)
             // Icons loaded before unlock were created without theming, drop them.
             if (themeManager.isIconThemeEnabled) clearCache()
 
-            Runnable { themeManager.removeChangeListener(themeChangeListener) }
+            Runnable {
+                themeManager.removeChangeListener(themeChangeListener)
+                shapeListener.close()
+                prefs.removeListener(drawerListener, LauncherPrefs.ALLAPPS_THEMED_ICONS)
+            }
         }
         daggerSingletonTracker.addCloseable(themeManagerWrapper)
         daggerSingletonTracker.addCloseable(
             CustomAppTitles.addChangeListener(context) { clearCache() }
         )
+    }
+
+    /** Lets the sidebar in SystemUI follow the icons and their shape on the home screen. */
+    private fun publishThemedIconState(themeManager: ThemeManager) {
+        val value =
+            when {
+                !themeManager.isIconThemeEnabled -> 0
+                LauncherPrefs.ALLAPPS_THEMED_ICONS.get(context) -> 2
+                else -> 1
+            }
+        val shape = themeManager.iconState.iconMask
+        singleThreadedBgExecutor.execute {
+            val resolver = context.contentResolver
+            if (Settings.Secure.getString(resolver, KEY_ICON_SHAPE).orEmpty() != shape) {
+                Settings.Secure.putString(resolver, KEY_ICON_SHAPE, shape)
+            }
+            if (Settings.Secure.getInt(resolver, KEY_THEMED_ICONS, 0) != value) {
+                Settings.Secure.putInt(resolver, KEY_THEMED_ICONS, value)
+            }
+        }
     }
 
     /** Recents task icons are themed (monochrome) when themed icons are enabled. */
@@ -356,6 +395,10 @@ constructor(
     }
 
     companion object {
+        /** Read by SidebarSettings in SystemUI. */
+        private const val KEY_ICON_SHAPE = "lineage_launcher_icon_shape"
+        private const val KEY_THEMED_ICONS = "lineage_launcher_themed_icons"
+
         val TASK_IMAGE_CACHE_EXECUTOR: Executor =
             newSingleThreadExecutor(
                 SimpleThreadFactory("TaskThumbnailIconCache-", Process.THREAD_PRIORITY_BACKGROUND)

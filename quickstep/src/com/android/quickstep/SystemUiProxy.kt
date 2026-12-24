@@ -418,6 +418,12 @@ constructor(
             systemUiProxy?.onOverviewShown(displayId)
         }
 
+    /** Lets the sidebar in SystemUI match the icons of the all apps list. */
+    fun onAllAppsShown(shown: Boolean) =
+        executeWithErrorLog({ "Failed call onAllAppsShown" }) {
+            systemUiProxy?.onAllAppsShown(shown)
+        }
+
     fun onOverviewHidden(displayId: Int, tag: String = TAG) =
         executeWithErrorLog({ "Failed call onOverviewHidden in displayId=$displayId" }, tag = tag) {
             systemUiProxy?.onOverviewHidden(displayId)
